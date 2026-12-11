@@ -2,6 +2,8 @@
   "project": "dev-regex-cron-hub",
   "monetization_channels": {
     "affiliate_cloud_vps_url": "https://www.aliyun.com/minisite/goods?userCode=5iuouy4w",
+    "affiliate_tencent_cloud_ecs_url": "https://cloud.tencent.com/act/cps/redirect?redirect=2446&cps_key=eeb151ea7798c3db31bbceec86cdeec9&from=console",
+    "affiliate_tencent_cloud_lighthouse_url": "https://cloud.tencent.com/act/cps/redirect?redirect=5333&cps_key=eeb151ea7798c3db31bbceec86cdeec9&from=console",
     "affiliate_domain_registrar_url": "",
     "adsense_client_id": ""
   },

@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://hffhhf.github.io/project-04-dev-regex-cron-hub/sitemap.xml

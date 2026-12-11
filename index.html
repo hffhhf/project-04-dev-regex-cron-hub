@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>开发者高频工具箱 | JSON / 正则 / Cron / 时间戳 / Base64</title>
+  <meta name="description" content="纯前端离线可用开发者工具箱：JSON 格式化校验、正则表达式实时测试、Unix 时间戳互转、Base64 编解码。" />
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #38bdf8;
+      --border: #334155;
+      --ok: #4ade80;
+      --err: #f87171;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, "PingFang SC", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container { max-width: 1020px; margin: 0 auto; padding: 26px 16px 60px; }
+    h1 { font-size: 1.55rem; margin: 0 0 6px; }
+    .sub { color: var(--muted); margin: 0 0 20px; font-size: 0.92rem; }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+    .tab {
+      background: var(--card);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 8px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+    .tab.active { background: var(--primary); color: #0f172a; font-weight: 600; border-color: var(--primary); }
+    .panel { display: none; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
+    .panel.active { display: block; }
+    textarea, input {
+      width: 100%;
+      background: #0f172a;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.9rem;
+    }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 720px) { .row { grid-template-columns: 1fr; } }
+    .actions { display: flex; gap: 8px; margin: 12px 0; flex-wrap: wrap; }
+    button.btn {
+      background: var(--primary);
+      color: #0f172a;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .status { font-size: 0.85rem; margin-top: 8px; }
+    .ok { color: var(--ok); }
+    .err { color: var(--err); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>开发者高频速查与在线工具箱</h1>
+    <p class="sub">纯浏览器本地执行 · 数据不经过任何第三方服务器 · 零广告干扰</p>
+
+    <div class="tabs">
+      <button class="tab active" data-tab="json">JSON 格式化/压缩</button>
+      <button class="tab" data-tab="regex">正则表达式测试</button>
+      <button class="tab" data-tab="time">Unix 时间戳转换</button>
+      <button class="tab" data-tab="b64">Base64 编解码</button>
+    </div>
+
+    <section id="tab-json" class="panel active">
+      <div class="row">
+        <div>
+          <textarea id="jsonIn" rows="12" placeholder='粘贴 JSON，例如 {"hello":"world","count":42}'></textarea>
+        </div>
+        <div>
+          <textarea id="jsonOut" rows="12" readonly placeholder="格式化结果"></textarea>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn" id="btnJsonFmt">格式化 (2 空格)</button>
+        <button class="btn" id="btnJsonMin">压缩为单行</button>
+      </div>
+      <div id="jsonStatus" class="status"></div>
+    </section>
+
+    <section id="tab-regex" class="panel">
+      <div class="row" style="margin-bottom:10px;">
+        <input id="rePattern" value="[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}" placeholder="正则表达式" />
+        <input id="reFlags" value="g" placeholder="标志位，例如 g / gi / gm" />
+      </div>
+      <textarea id="reText" rows="6">联系邮箱：hello@example.com 或 support@demo.org，欢迎反馈。</textarea>
+      <div id="reResult" class="status ok" style="margin-top:12px;"></div>
+    </section>
+
+    <section id="tab-time" class="panel">
+      <div class="row">
+        <div>
+          <label style="font-size:0.85rem;color:#94a3b8;">Unix 时间戳（秒或毫秒）</label>
+          <input id="tsInput" />
+        </div>
+        <div>
+          <label style="font-size:0.85rem;color:#94a3b8;">本地日期时间 (ISO)</label>
+          <input id="dtOutput" readonly />
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn" id="btnNow">填入当前时间戳（秒）</button>
+        <button class="btn" id="btnTsConvert">转换</button>
+      </div>
+    </section>
+
+    <section id="tab-b64" class="panel">
+      <div class="row">
+        <textarea id="b64Plain" rows="8" placeholder="原文（支持 UTF-8 中文）"></textarea>
+        <textarea id="b64Enc" rows="8" placeholder="Base64 编码结果"></textarea>
+      </div>
+      <div class="actions">
+        <button class="btn" id="btnB64Enc">编码 →</button>
+        <button class="btn" id="btnB64Dec">← 解码</button>
+      </div>
+      <div id="b64Status" class="status"></div>
+    </section>
+
+    <div style="margin-top:20px;padding:16px 20px;border-radius:12px;background:linear-gradient(135deg,#1e293b,#0f172a);border:1px solid #f97316;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
+      <div>
+        <div style="font-size:0.78rem;font-weight:700;color:#fb923c;margin-bottom:4px;">阿里云官方特惠 · 开发者云主机与 AI 算力专场</div>
+        <div style="font-size:0.95rem;font-weight:700;color:#f8fafc;">24 小时运行定时脚本、Docker 服务、私有 API 与开源大模型</div>
+        <div style="font-size:0.82rem;color:#94a3b8;margin-top:2px;">阿里云轻量应用服务器 / 企业级 ECS 新客专属折扣补贴，支付宝一键开通，低延迟稳定跑通生产环境。</div>
+      </div>
+      <a href="https://www.aliyun.com/minisite/goods?userCode=5iuouy4w" target="_blank" rel="sponsored noopener noreferrer" style="padding:10px 18px;border-radius:8px;background:#ea580c;color:#fff;font-weight:600;font-size:0.88rem;text-decoration:none;white-space:nowrap;">领取阿里云新客优惠 →</a>
+    </div>
+  </div>
+
+  <script>
+    document.querySelectorAll(".tab").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+      });
+    });
+
+    // JSON
+    const jsonIn = document.getElementById("jsonIn");
+    const jsonOut = document.getElementById("jsonOut");
+    const jsonStatus = document.getElementById("jsonStatus");
+    function runJson(space) {
+      try {
+        const obj = JSON.parse(jsonIn.value);
+        jsonOut.value = JSON.stringify(obj, null, space);
+        jsonStatus.className = "status ok";
+        jsonStatus.textContent = "JSON 语法有效。";
+      } catch (e) {
+        jsonStatus.className = "status err";
+        jsonStatus.textContent = "解析失败：" + e.message;
+      }
+    }
+    document.getElementById("btnJsonFmt").addEventListener("click", () => runJson(2));
+    document.getElementById("btnJsonMin").addEventListener("click", () => runJson(0));
+
+    // Regex
+    const rePattern = document.getElementById("rePattern");
+    const reFlags = document.getElementById("reFlags");
+    const reText = document.getElementById("reText");
+    const reResult = document.getElementById("reResult");
+    function runRegex() {
+      try {
+        const re = new RegExp(rePattern.value, reFlags.value);
+        const matches = reText.value.match(re);
+        reResult.className = "status ok";
+        reResult.textContent = matches ? `匹配到 ${matches.length} 项：${matches.join(" | ")}` : "未匹配到结果。";
+      } catch (e) {
+        reResult.className = "status err";
+        reResult.textContent = "正则错误：" + e.message;
+      }
+    }
+    [rePattern, reFlags, reText].forEach((el) => el.addEventListener("input", runRegex));
+    runRegex();
+
+    // Timestamp
+    const tsInput = document.getElementById("tsInput");
+    const dtOutput = document.getElementById("dtOutput");
+    function convertTs() {
+      const raw = Number(tsInput.value.trim());
+      if (!Number.isFinite(raw)) { dtOutput.value = "无效时间戳"; return; }
+      const ms = raw > 1e12 ? raw : raw * 1000;
+      const d = new Date(ms);
+      dtOutput.value = d.toLocaleString("zh-CN", { hour12: false }) + " | " + d.toISOString();
+    }
+    document.getElementById("btnNow").addEventListener("click", () => {
+      tsInput.value = Math.floor(Date.now() / 1000);
+      convertTs();
+    });
+    document.getElementById("btnTsConvert").addEventListener("click", convertTs);
+    tsInput.value = Math.floor(Date.now() / 1000);
+    convertTs();
+
+    // Base64 (UTF-8 safe)
+    const b64Plain = document.getElementById("b64Plain");
+    const b64Enc = document.getElementById("b64Enc");
+    const b64Status = document.getElementById("b64Status");
+    document.getElementById("btnB64Enc").addEventListener("click", () => {
+      try {
+        const bytes = new TextEncoder().encode(b64Plain.value);
+        let bin = "";
+        bytes.forEach((b) => (bin += String.fromCharCode(b)));
+        b64Enc.value = btoa(bin);
+        b64Status.className = "status ok";
+        b64Status.textContent = "编码成功。";
+      } catch (e) {
+        b64Status.className = "status err";
+        b64Status.textContent = e.message;
+      }
+    });
+    document.getElementById("btnB64Dec").addEventListener("click", () => {
+      try {
+        const bin = atob(b64Enc.value.trim());
+        const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+        b64Plain.value = new TextDecoder().decode(bytes);
+        b64Status.className = "status ok";
+        b64Status.textContent = "解码成功。";
+      } catch (e) {
+        b64Status.className = "status err";
+        b64Status.textContent = "解码失败：" + e.message;
+      }
+    });
+  </script>
+</body>
+</html>

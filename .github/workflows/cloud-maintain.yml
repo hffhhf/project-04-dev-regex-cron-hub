@@ -1,0 +1,51 @@
+name: Cloud Automated Maintenance
+
+on:
+  schedule:
+    # Runs daily at 03:40 UTC (11:40 Asia/Shanghai)
+    - cron: "40 3 * * *"
+  workflow_dispatch:
+    inputs:
+      refresh_sitemap:
+        description: "Force refresh sitemap.xml lastmod date"
+        required: false
+        default: "false"
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  maintain:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run cloud maintenance checks & SEO sync
+        id: maintain
+        env:
+          FORCE_SITEMAP_REFRESH: ${{ github.event.inputs.refresh_sitemap == 'true' && '1' || '0' }}
+        run: python3 scripts/cloud_maintain.py
+
+      - name: Commit SEO updates if changed
+        if: success()
+        run: |
+          git config user.name "cloud-maintain-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add -A robots.txt sitemap.xml
+          git diff --staged --quiet || (git commit -m "chore(seo): automated cloud maintenance update" && git push)
+
+      - name: Open alert issue on failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh issue create \
+            --title "[Cloud Maintenance Alert] Health check failed for ${{ github.repository }}" \
+            --body "Automated cloud maintenance detected an issue on $(date -u '+%Y-%m-%d %H:%M UTC'). Please inspect run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" || true
